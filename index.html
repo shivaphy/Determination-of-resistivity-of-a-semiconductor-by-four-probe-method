@@ -1,0 +1,385 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Determination of resistivity of a semiconductor by four-probe method</title>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+    <style>
+        :root {
+            --primary: #2c3e50;
+            --secondary: #34495e;
+            --accent: #3498db;
+            --light: #ecf0f1;
+            --danger: #e74c3c;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            margin: 0;
+            background-color: var(--light);
+            color: var(--primary);
+        }
+
+        header {
+            background-color: var(--primary);
+            color: white;
+            padding: 20px;
+            text-align: center;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.1);
+        }
+
+        .faculty-info {
+            font-size: 0.9em;
+            font-style: italic;
+            margin-top: 5px;
+            color: #bdc3c7;
+        }
+
+        .container {
+            display: grid;
+            grid-template-columns: 350px 1fr;
+            gap: 20px;
+            padding: 20px;
+            max-width: 1400px;
+            margin: auto;
+        }
+
+        /* Sidebar Controls */
+        .sidebar {
+            background: white;
+            padding: 20px;
+            border-radius: 8px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.05);
+            height: fit-content;
+        }
+
+        .control-group {
+            margin-bottom: 25px;
+        }
+
+        label {
+            display: block;
+            font-weight: bold;
+            margin-bottom: 8px;
+        }
+
+        input[type="range"] {
+            width: 100%;
+            cursor: pointer;
+        }
+
+        .value-display {
+            float: right;
+            color: var(--accent);
+            font-weight: bold;
+        }
+
+        /* Main Content Area */
+        .main-content {
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+        }
+
+        .simulation-box {
+            background: white;
+            padding: 20px;
+            border-radius: 8px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.05);
+            text-align: center;
+        }
+
+        #setup-diagram {
+            max-width: 100%;
+            height: auto;
+            border: 1px solid #ddd;
+            border-radius: 4px;
+            margin-bottom: 15px;
+        }
+
+        /* Digital Displays */
+        .display-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 15px;
+            margin: 15px 0;
+        }
+
+        .digital-meter {
+            background: #222;
+            color: #0f0;
+            padding: 15px;
+            border-radius: 4px;
+            font-family: 'Courier New', Courier, monospace;
+            text-align: center;
+        }
+
+        .digital-meter span {
+            font-size: 1.5em;
+            display: block;
+        }
+
+        /* Collapsible Sections */
+        details {
+            background: white;
+            padding: 15px;
+            border-radius: 8px;
+            margin-bottom: 10px;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.05);
+        }
+
+        summary {
+            font-weight: bold;
+            cursor: pointer;
+            outline: none;
+        }
+
+        /* Table and Buttons */
+        .table-container {
+            overflow-x: auto;
+            background: white;
+            padding: 15px;
+            border-radius: 8px;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 10px;
+        }
+
+        th, td {
+            border: 1px solid #ddd;
+            padding: 10px;
+            text-align: center;
+        }
+
+        th {
+            background-color: var(--secondary);
+            color: white;
+        }
+
+        button {
+            padding: 10px 20px;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+            font-weight: bold;
+            transition: 0.3s;
+        }
+
+        .btn-record { background-color: var(--accent); color: white; }
+        .btn-export { background-color: #27ae60; color: white; margin-left: 10px; }
+        button:hover { opacity: 0.8; }
+
+        @media (max-width: 900px) {
+            .container { grid-template-columns: 1fr; }
+        }
+    </style>
+</head>
+<body>
+
+<header>
+    <h1>Determination of resistivity of a semiconductor by four-probe method</h1>
+    <div class="faculty-info">
+        Dr Shivkumar Math, Professor & HOD, Department of Physics, Jain College of Engineering, Belagavi
+    </div>
+</header>
+
+<div class="container">
+    <aside class="sidebar">
+        <h3>Experimental Controls</h3>
+        
+        <div class="control-group">
+            <label>Current (I): <span class="value-display" id="currentVal">5.00 mA</span></label>
+            <input type="range" id="currentIn" min="1" max="20" step="0.1" value="5">
+        </div>
+
+        <div class="control-group">
+            <label>Temperature (T): <span class="value-display" id="tempVal">25 °C</span></label>
+            <input type="range" id="tempIn" min="20" max="150" step="1" value="25">
+        </div>
+
+        <div class="control-group">
+            <label>Probe Spacing (s):</label>
+            <select id="spacingIn" style="width: 100%; padding: 5px;">
+                <option value="0.2">0.2 cm</option>
+                <option value="0.5">0.5 cm</option>
+                <option value="1.0">1.0 cm</option>
+            </select>
+        </div>
+
+        <div class="control-group">
+            <label>Sample Thickness (w): 0.05 cm</label>
+        </div>
+
+        <button class="btn-record" onclick="recordData()">Record Observation</button>
+        <button class="btn-export" onclick="exportToExcel()">Export to Excel</button>
+    </aside>
+
+    <main class="main-content">
+        
+        <section class="simulation-box">
+            <h3>Experimental Setup</h3>
+            <img src="C:\Users\shivu\OneDrive\Documents\Shivuphy@outlook.in folder\OneDrive\Desktop\Simulations\Four Probe Circuit.png" 
+                 alt="Four Probe Circuit Diagram" id="setup-diagram" 
+                 onerror="this.src='https://upload.wikimedia.org/wikipedia/commons/thumb/3/38/Four_point_probe.svg/400px-Four_point_probe.svg.png';">
+            
+            <div class="display-grid">
+                <div class="digital-meter">
+                    VOLTMETER (V)
+                    <span id="voltMeter">0.000 V</span>
+                </div>
+                <div class="digital-meter" style="color: #ff0;">
+                    RESISTIVITY (ρ)
+                    <span id="rhoMeter">0.000 Ω-cm</span>
+                </div>
+            </div>
+        </section>
+
+        <details>
+            <summary>Theory & Formulas</summary>
+            <div style="padding-top: 10px;">
+                <p><strong>Theory:</strong> The Four-Probe method is one of the standard techniques for measuring the resistivity of semiconductors. It eliminates errors due to contact resistance because the current is passed through the outer two probes and the potential difference is measured across the inner two probes.</p>
+                <p><strong>Physics of Semiconductors:</strong> Semiconductors have a negative temperature coefficient of resistance. As temperature (T) increases, more electrons jump from the valence band to the conduction band, increasing conductivity and decreasing resistivity[cite: 3, 4, 25].</p>
+                <p><strong>Formulas:</strong></p>
+                <ul>
+                    <li>For a semi-infinite sample: ρ₀ = (V/I) × 2πs</li>
+                    <li>For thin samples (Thickness w < s): ρ = ρ₀ / G(w/s)</li>
+                    <li>Where G(w/s) is the correction factor, approximately (2s/w) ln(2) for very thin samples.</li>
+                    <li>Energy Gap (Eg) calculation: ρ = A exp(Eg / 2kT)</li>
+                </ul>
+            </div>
+        </details>
+
+        <details>
+            <summary>Procedure</summary>
+            <div style="padding-top: 10px;">
+                <ol>
+                    <li>Switch on the constant current source and set the initial current (e.g., 5 mA).</li>
+                    <li>Place the semiconductor sample (Germanium) in the oven and set the initial room temperature.</li>
+                    <li>Note the voltage (V) across the inner probes.</li>
+                    <li>Increase the temperature using the oven controller and record the voltage at different temperature intervals (e.g., every 5°C).</li>
+                    <li>Calculate resistivity for each reading and plot log(ρ) vs 1000/T to find the energy band gap.</li>
+                </ol>
+            </div>
+        </details>
+
+        <div class="simulation-box">
+            <canvas id="resChart" height="100"></canvas>
+        </div>
+
+        <div class="table-container">
+            <table id="obsTable">
+                <thead>
+                    <tr>
+                        <th>Sl. No.</th>
+                        <th>Temp (°C)</th>
+                        <th>Current (mA)</th>
+                        <th>Voltage (V)</th>
+                        <th>Resistivity (Ω-cm)</th>
+                    </tr>
+                </thead>
+                <tbody></tbody>
+            </table>
+        </div>
+    </main>
+</div>
+
+<script>
+    // Constants & Physics Parameters
+    const k = 8.617e-5; // Boltzmann constant in eV/K
+    const Eg = 0.67;    // Band gap of Germanium in eV
+    const w = 0.05;     // Sample thickness in cm
+    let observations = [];
+
+    // Chart Initialization
+    const ctx = document.getElementById('resChart').getContext('2d');
+    const resChart = new Chart(ctx, {
+        type: 'line',
+        data: {
+            labels: [],
+            datasets: [{
+                label: 'Resistivity (Ω-cm) vs Temp (°C)',
+                borderColor: '#3498db',
+                data: [],
+                fill: false
+            }]
+        },
+        options: { responsive: true }
+    });
+
+    function calculatePhysics() {
+        const I = parseFloat(document.getElementById('currentIn').value) / 1000; // Convert mA to A
+        const T_celsius = parseFloat(document.getElementById('tempIn').value);
+        const T_kelvin = T_celsius + 273.15;
+        const s = parseFloat(document.getElementById('spacingIn').value);
+
+        // Semiconductor Resistivity Model: rho = rho0 * exp(Eg / 2kT)
+        // Normalized to room temp (300K) ~ 15 ohm-cm for Ge
+        const rho_ref = 15;
+        const T_ref = 300;
+        const resistivity = rho_ref * Math.exp((Eg / (2 * k)) * (1/T_kelvin - 1/T_ref));
+
+        // Correction Factor G(w/s) for thin samples
+        const G = (2 * s / w) * Math.log(2);
+        
+        // Calculate Voltage based on physics: V = (rho * I * G) / (2 * PI * s) -> simplified
+        // From formula: rho = (V/I) * 2 * pi * s / G(w/s)
+        const voltage = (resistivity * I * G) / (2 * Math.PI * s);
+
+        // Update UI
+        document.getElementById('currentVal').innerText = (I * 1000).toFixed(2) + " mA";
+        document.getElementById('tempVal').innerText = T_celsius + " °C";
+        document.getElementById('voltMeter').innerText = voltage.toFixed(4) + " V";
+        document.getElementById('rhoMeter').innerText = resistivity.toFixed(3) + " Ω-cm";
+
+        return { T_celsius, I, voltage, resistivity };
+    }
+
+    function recordData() {
+        const data = calculatePhysics();
+        const tableBody = document.querySelector('#obsTable tbody');
+        const rowCount = tableBody.rows.length + 1;
+        
+        const row = `<tr>
+            <td>${rowCount}</td>
+            <td>${data.T_celsius}</td>
+            <td>${(data.I * 1000).toFixed(2)}</td>
+            <td>${data.voltage.toFixed(4)}</td>
+            <td>${data.resistivity.toFixed(3)}</td>
+        </tr>`;
+        
+        tableBody.innerHTML += row;
+        observations.push(data);
+
+        // Update Chart
+        resChart.data.labels.push(data.T_celsius);
+        resChart.data.datasets[0].data.push(data.resistivity);
+        resChart.update();
+    }
+
+    function exportToExcel() {
+        if (observations.length === 0) {
+            alert("No data recorded yet!");
+            return;
+        }
+        const ws = XLSX.utils.json_to_sheet(observations);
+        const wb = XLSX.utils.book_new();
+        XLSX.utils.book_append_sheet(wb, ws, "Observations");
+        XLSX.writeFile(wb, "FourProbe_Experiment_Results.xlsx");
+    }
+
+    // Event Listeners
+    document.getElementById('currentIn').addEventListener('input', calculatePhysics);
+    document.getElementById('tempIn').addEventListener('input', calculatePhysics);
+    document.getElementById('spacingIn').addEventListener('change', calculatePhysics);
+
+    // Initial Run
+    calculatePhysics();
+</script>
+
+</body>
+</html>
